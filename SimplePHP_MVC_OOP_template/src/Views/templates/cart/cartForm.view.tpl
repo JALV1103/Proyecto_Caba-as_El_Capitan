@@ -18,7 +18,7 @@
 </ul>
 </div>
 </article>
-<form class="ec-card carrito-form" id="cartForm" method="post" action="{{action}}" data-precio-adulto="{{precioAdultoNum}}" data-precio-nino="{{precioNinoNum}}" data-moneda="$">
+<form class="ec-card carrito-form" id="cartForm" method="post" action="{{action}}" data-precio-adulto="{{precioAdultoNum}}" data-precio-nino="{{precioNinoNum}}" data-moneda="L ">
 <input type="hidden" name="token" value="{{token}}" />
 {{if hayErrores}}
 <div class="carrito-aviso error" role="alert">

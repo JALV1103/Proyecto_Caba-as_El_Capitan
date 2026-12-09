@@ -12,7 +12,7 @@
     var resTotal = document.getElementById('resTotal');
     var pa = parseFloat(form.getAttribute('data-precio-adulto')) || 0;
     var pn = parseFloat(form.getAttribute('data-precio-nino')) || 0;
-    var moneda = form.getAttribute('data-moneda') || '$';
+    var moneda = form.getAttribute('data-moneda') || 'L ';
 
     function aFecha(texto) {
       var p = texto.split('-');

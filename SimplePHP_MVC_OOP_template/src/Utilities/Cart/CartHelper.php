@@ -17,7 +17,7 @@ class CartHelper
 
     public static function dinero($valor): string
     {
-        return "$" . number_format((float) $valor, 2, ".", ",");
+        return "L " . number_format((float) $valor, 2, ".", ",");
     }
 
     public static function plural(int $n, string $singular, string $plural): string
