@@ -81,7 +81,36 @@ class Security extends \Dao\Table
             now(), :userpswdest, :userpswdexp, :userest, :useractcod,
             now(), :usertipo);";
 
-        return self::executeNonQuery($sqlIns, $newUser);
+        // Crear el usuario y asignarle el rol CLI en una sola transacción.
+        // Si falla cualquiera de las dos operaciones, se revierte todo.
+        $conn = self::getConn();
+
+        try {
+            $conn->beginTransaction();
+
+            $queryUser = $conn->prepare($sqlIns);
+            $queryUser->execute($newUser);
+
+            $userCod = $conn->lastInsertId();
+            if (!$userCod) {
+                throw new Exception("No se pudo obtener el código del usuario registrado");
+            }
+
+            $sqlRol = "INSERT INTO `roles_usuarios`
+                (`usercod`, `rolescod`, `roleuserest`, `roleuserfch`, `roleuserexp`)
+                VALUES (:usercod, 'CLI', 'ACT', NOW(), NULL);";
+
+            $queryRol = $conn->prepare($sqlRol);
+            $queryRol->execute(array("usercod" => $userCod));
+
+            $conn->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
 
     }
 
