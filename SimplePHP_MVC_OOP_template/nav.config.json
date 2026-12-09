@@ -3,17 +3,32 @@
     {
       "id": "Menu_SignIn",
       "nav_url": "index.php?page=Sec_Login",
-      "nav_label":"<i class=\"fas fa-sign-in-alt\"></i>&nbsp;Iniciar Sesión"
+      "nav_label": "<i class=\"fas fa-sign-in-alt\"></i>&nbsp;Iniciar Sesión"
     },
-     {
+    {
       "id": "Menu_SignUp",
       "nav_url": "index.php?page=Sec_Register",
-      "nav_label":"<i class=\"fas fa-sign-in-alt\"></i>&nbsp;Crear Cuenta"
+      "nav_label": "<i class=\"fas fa-sign-in-alt\"></i>&nbsp;Crear Cuenta"
     }
   ],
   "private": [
     {
-      "id":"Menu_PaymentCheckout",
+      "id": "Menu_Cart_Catalog",
+      "nav_url": "index.php?page=Cart-Catalog",
+      "nav_label": "Reservar"
+    },
+    {
+      "id": "Menu_Cart_CartList",
+      "nav_url": "index.php?page=Cart-CartList",
+      "nav_label": "Mi carrito"
+    },
+    {
+      "id": "Menu_Cart_Reservas",
+      "nav_url": "index.php?page=Cart-MisReservas",
+      "nav_label": "Mis reservas"
+    },
+    {
+      "id": "Menu_PaymentCheckout",
       "nav_url": "index.php?page=Checkout_Checkout",
       "nav_label": "Carretilla de Compra"
     },
