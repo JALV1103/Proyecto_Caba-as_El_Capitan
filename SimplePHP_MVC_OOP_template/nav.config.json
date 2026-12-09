@@ -16,6 +16,11 @@
       "id":"Menu_PaymentCheckout",
       "nav_url": "index.php?page=Checkout_Checkout",
       "nav_label": "Carretilla de Compra"
+    },
+    {
+      "id": "Menu_Mnt_Cabanas",
+      "nav_url": "index.php?page=Mnt-Cabanas-CabanaList",
+      "nav_label": "Cabañas"
     }
   ]
 }
