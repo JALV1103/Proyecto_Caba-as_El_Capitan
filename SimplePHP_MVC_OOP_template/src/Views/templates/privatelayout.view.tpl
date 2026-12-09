@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,13 +11,12 @@
   <link rel="stylesheet" href="{{BASE_DIR}}/public/css/elcapitan.css" />
   <script src="https://kit.fontawesome.com/{{FONT_AWESOME_KIT}}.js" crossorigin="anonymous"></script>
   {{foreach SiteLinks}}
-  <link rel="stylesheet" href="{{~BASE_DIR}}/{{this}}" />
+    <link rel="stylesheet" href="{{~BASE_DIR}}/{{this}}" />
   {{endfor SiteLinks}}
   {{foreach BeginScripts}}
-  <script src="{{~BASE_DIR}}/{{this}}"></script>
+    <script src="{{~BASE_DIR}}/{{this}}"></script>
   {{endfor BeginScripts}}
 </head>
-
 <body class="ec-body">
   <header class="ec-header">
     <div class="ec-header-inner">
@@ -41,13 +39,13 @@
         <ul>
           <li><a href="index.php?page={{PRIVATE_DEFAULT_CONTROLLER}}"><i class="fas fa-home"></i>&nbsp;Inicio</a></li>
           {{foreach NAVIGATION}}
-          <li><a href="{{nav_url}}">{{nav_label}}</a></li>
+            <li><a href="{{nav_url}}">{{nav_label}}</a></li>
           {{endfor NAVIGATION}}
           <li><a href="index.php?page=sec_logout"><i class="fas fa-sign-out-alt"></i>&nbsp;Salir</a></li>
         </ul>
       </nav>
       {{with login}}
-      <span class="ec-user-pill">{{userName}}</span>
+        <span class="ec-user-pill">{{userName}}</span>
       {{endwith login}}
     </div>
   </header>
@@ -66,7 +64,7 @@
           <ul>
             <li><a href="index.php?page={{PRIVATE_DEFAULT_CONTROLLER}}">Inicio</a></li>
             {{foreach NAVIGATION}}
-            <li><a href="{{nav_url}}">{{nav_label}}</a></li>
+              <li><a href="{{nav_url}}">{{nav_label}}</a></li>
             {{endfor NAVIGATION}}
           </ul>
         </div>
@@ -83,8 +81,7 @@
     </div>
   </footer>
   {{foreach EndScripts}}
-  <script src="{{~BASE_DIR}}/{{this}}"></script>
+    <script src="{{~BASE_DIR}}/{{this}}"></script>
   {{endfor EndScripts}}
 </body>
-
 </html>
