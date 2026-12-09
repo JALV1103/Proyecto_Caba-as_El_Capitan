@@ -17,7 +17,8 @@ class Error extends PublicController
             $_SESSION["orderid"],
             $_SESSION["checkout_reference"],
             $_SESSION["checkout_items"],
-            $_SESSION["checkout_totals"]
+            $_SESSION["checkout_totals"],
+            $_SESSION["checkout_hnl_summary"]
         );
 
         $viewData = array(

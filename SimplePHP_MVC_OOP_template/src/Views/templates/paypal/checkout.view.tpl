@@ -3,9 +3,9 @@
     <div class="checkout-header">
       <div>
         <h2>Resumen de Reservación</h2>
-        <p class="checkout-subtitle">Cabañas El Capitán · Pago seguro con PayPal</p>
+        <p class="checkout-subtitle">Cabañas El Capitán · Precios en Lempiras (cobro en USD vía PayPal)</p>
       </div>
-      <span class="checkout-badge checkout-badge--sandbox">PayPal Checkout</span>
+      <span class="checkout-badge checkout-badge--sandbox">Tasa: 1 USD = L. {{exchangeRate}}</span>
     </div>
 
     {{if hasError}}
@@ -24,7 +24,8 @@
             <th class="text-right">Precio Unit.</th>
             <th class="text-right">Impuesto</th>
             <th class="text-center">Cant.</th>
-            <th class="text-right">Total</th>
+            <th class="text-right">Total (L.)</th>
+            <th class="text-right">Equiv. USD</th>
           </tr>
         </thead>
         <tbody>
@@ -35,10 +36,11 @@
               <strong>{{name}}</strong>
               <span class="checkout-item-desc">{{description}}</span>
             </td>
-            <td class="text-right">{{unitPriceFormatted}} {{~currency}}</td>
-            <td class="text-right">{{unitTaxFormatted}} {{~currency}}</td>
+            <td class="text-right">{{~currencyHnl}} {{unitPriceHnlFormatted}}</td>
+            <td class="text-right">{{~currencyHnl}} {{unitTaxHnlFormatted}}</td>
             <td class="text-center">{{quantity}}</td>
-            <td class="text-right"><strong>{{lineTotalFormatted}} {{~currency}}</strong></td>
+            <td class="text-right"><strong>{{~currencyHnl}} {{lineTotalHnlFormatted}}</strong></td>
+            <td class="text-right">$ {{lineTotalUsdFormatted}}</td>
           </tr>
           {{endfor items}}
         </tbody>
@@ -47,23 +49,35 @@
 
     <div class="checkout-totals">
       <div class="checkout-total-row">
-        <span>Subtotal</span>
-        <span>{{subtotal}} {{currency}}</span>
+        <span>Subtotal (Lps)</span>
+        <span>{{currencyHnl}} {{subtotalHnl}}</span>
       </div>
       <div class="checkout-total-row">
-        <span>Impuestos</span>
-        <span>{{tax}} {{currency}}</span>
+        <span>Impuestos (Lps)</span>
+        <span>{{currencyHnl}} {{taxHnl}}</span>
+      </div>
+      <div class="checkout-total-row">
+        <span><strong>Total en Lempiras</strong></span>
+        <span><strong>{{currencyHnl}} {{totalHnl}}</strong></span>
+      </div>
+      <div class="checkout-total-row">
+        <span>Tasa aplicada</span>
+        <span>1 USD = {{currencyHnl}} {{exchangeRate}}</span>
       </div>
       <div class="checkout-total-row checkout-total-row--grand">
-        <span>Total a Pagar</span>
-        <span>{{total}} {{currency}}</span>
+        <span>A cobrar en PayPal</span>
+        <span>$ {{totalUsd}} {{currencyUsd}}</span>
       </div>
+    </div>
+
+    <div class="checkout-alert checkout-alert--info">
+      PayPal procesa el cobro en Dólares (<strong>USD</strong>). Se cobrará el equivalente exacto a tu total en Lempiras.
     </div>
 
     <form action="index.php?page=Checkout_Checkout" method="post" class="checkout-actions">
       <button type="submit" class="btn-paypal">
         <i class="fab fa-paypal"></i>
-        <span>Pagar con PayPal</span>
+        <span>Pagar $ {{totalUsd}} {{currencyUsd}} con PayPal</span>
       </button>
     </form>
     {{endif hasItems}}

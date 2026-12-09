@@ -16,10 +16,6 @@ class Transactions extends Table
         throw new \Exception('Not implemented');
     }
 
-    /**
-     * Registra una transacción aprobada junto con sus ítems en una sola transacción SQL.
-     * Si el paypalOrderId ya fue registrado previamente, devuelve su ID existente.
-     */
     public static function createTransaction(array $txData, array $items = []): int
     {
         $existing = self::getByPayPalOrderId((string) ($txData["paypalOrderId"] ?? ""));
@@ -121,9 +117,6 @@ class Transactions extends Table
         return self::obtenerUnRegistro($sql, array("paypalOrderId" => $paypalOrderId));
     }
 
-    /**
-     * Consulta para Histórico de Transacciones por usuario.
-     */
     public static function getTransactionsByUser(int $usercod): array
     {
         $sql = "SELECT
@@ -148,9 +141,6 @@ class Transactions extends Table
         return self::obtenerRegistros($sql, array("usercod" => $usercod));
     }
 
-    /**
-     * Consulta el detalle completo de una transacción perteneciente al usuario.
-     */
     public static function getTransactionWithItems(int $transactionId, int $usercod): ?array
     {
         $sqlTx = "SELECT * FROM transactions

@@ -15,6 +15,7 @@ class Accept extends PublicController
     {
         Site::addLink("public/css/checkout.css");
 
+        $hnlSummary = $_SESSION["checkout_hnl_summary"] ?? array();
         $dataview = array(
             "isCompleted" => false,
             "hasError" => false,
@@ -27,6 +28,9 @@ class Accept extends PublicController
             "payerEmail" => "",
             "amountValue" => "0.00",
             "currencyCode" => "USD",
+            "hasHnlSummary" => !empty($hnlSummary["totalHnl"]),
+            "totalHnl" => $hnlSummary["totalHnl"] ?? "",
+            "exchangeRate" => $hnlSummary["exchangeRate"] ?? "",
             "captureTime" => "",
             "orderjson" => ""
         );
@@ -65,12 +69,11 @@ class Accept extends PublicController
 
                     $this->persistTransactionIfReady($dataview);
 
-                    // TODO: Cuando el módulo de Carrito esté conectado, vaciar el carrito
-                    // y actualizar disponibilidad de cabañas aquí.
                     unset($_SESSION["orderid"]);
                     unset($_SESSION["checkout_reference"]);
                     unset($_SESSION["checkout_items"]);
                     unset($_SESSION["checkout_totals"]);
+                    unset($_SESSION["checkout_hnl_summary"]);
                 } else {
                     $dataview["hasError"] = true;
                     $dataview["errorMsg"] = "La orden fue procesada con estado: " . $dataview["status"];

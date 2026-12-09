@@ -25,9 +25,15 @@
         <span class="receipt-value">{{transactionId}}</span>
       </div>
       <div class="receipt-item">
-        <span class="receipt-label">Monto Pagado</span>
-        <span class="receipt-value">{{amountValue}} {{currencyCode}}</span>
+        <span class="receipt-label">Monto Cobrado (PayPal)</span>
+        <span class="receipt-value">$ {{amountValue}} {{currencyCode}}</span>
       </div>
+      {{if hasHnlSummary}}
+      <div class="receipt-item">
+        <span class="receipt-label">Equivalente en Lempiras</span>
+        <span class="receipt-value">L. {{totalHnl}} (Tasa: {{exchangeRate}})</span>
+      </div>
+      {{endif hasHnlSummary}}
       <div class="receipt-item">
         <span class="receipt-label">Cliente</span>
         <span class="receipt-value">{{payerName}}</span>

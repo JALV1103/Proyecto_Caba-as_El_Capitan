@@ -1,6 +1,3 @@
--- Propuesta de estructura para guardar pagos realizados en Pasarela
--- y consultar el Histórico de Transacciones por usuario.
-
 CREATE TABLE IF NOT EXISTS `transactions` (
     `transactionId` INT(11) NOT NULL AUTO_INCREMENT,
     `usercod` BIGINT(10) NOT NULL,

@@ -10,20 +10,28 @@ use Utilities\Site;
 
 class Checkout extends PublicController
 {
+    private const DEFAULT_EXCHANGE_RATE = 27.06;
+
     public function run(): void
     {
         Site::addLink("public/css/checkout.css");
 
-        $items = $this->getCheckoutItems();
+        $exchangeRate = $this->getExchangeRate();
+        $items = $this->getCheckoutItems($exchangeRate);
         $totals = $this->calculateTotals($items);
 
         $viewData = array(
             "items" => $items,
             "hasItems" => count($items) > 0,
-            "subtotal" => number_format($totals["subtotal"], 2, ".", ","),
-            "tax" => number_format($totals["tax"], 2, ".", ","),
-            "total" => number_format($totals["total"], 2, ".", ","),
-            "currency" => "USD",
+            "exchangeRate" => number_format($exchangeRate, 2, ".", ","),
+            "subtotalHnl" => number_format($totals["subtotalHnl"], 2, ".", ","),
+            "taxHnl" => number_format($totals["taxHnl"], 2, ".", ","),
+            "totalHnl" => number_format($totals["totalHnl"], 2, ".", ","),
+            "subtotalUsd" => number_format($totals["subtotalUsd"], 2, ".", ","),
+            "taxUsd" => number_format($totals["taxUsd"], 2, ".", ","),
+            "totalUsd" => number_format($totals["totalUsd"], 2, ".", ","),
+            "currencyHnl" => "L.",
+            "currencyUsd" => "USD",
             "hasError" => false,
             "errorMsg" => ""
         );
@@ -48,7 +56,8 @@ class Checkout extends PublicController
                 $payPalOrder = new PayPalOrder(
                     $referenceId,
                     $baseUrl . "/index.php?page=Checkout_Error",
-                    $baseUrl . "/index.php?page=Checkout_Accept"
+                    $baseUrl . "/index.php?page=Checkout_Accept",
+                    "USD"
                 );
 
                 foreach ($items as $item) {
@@ -74,7 +83,19 @@ class Checkout extends PublicController
                 $_SESSION["orderid"] = $response->id;
                 $_SESSION["checkout_reference"] = $referenceId;
                 $_SESSION["checkout_items"] = $items;
-                $_SESSION["checkout_totals"] = $totals;
+                $_SESSION["checkout_totals"] = array(
+                    "subtotal" => $totals["subtotalUsd"],
+                    "tax" => $totals["taxUsd"],
+                    "total" => $totals["totalUsd"],
+                    "subtotalHnl" => $totals["subtotalHnl"],
+                    "taxHnl" => $totals["taxHnl"],
+                    "totalHnl" => $totals["totalHnl"],
+                    "exchangeRate" => $exchangeRate
+                );
+                $_SESSION["checkout_hnl_summary"] = array(
+                    "totalHnl" => number_format($totals["totalHnl"], 2, ".", ","),
+                    "exchangeRate" => number_format($exchangeRate, 2, ".", ",")
+                );
 
                 foreach ($response->links as $link) {
                     if ($link->rel === "approve") {
@@ -93,41 +114,59 @@ class Checkout extends PublicController
         \Views\Renderer::render("paypal/checkout", $viewData);
     }
 
-    /**
-     * Obtiene los ítems a cobrar.
-     *
-     * TODO: Cuando el módulo de Carrito de Compras esté listo, reemplazar
-     * estos datos de prueba por la consulta al DAO del carrito del usuario.
-     */
-    private function getCheckoutItems(): array
+    private function getExchangeRate(): float
+    {
+        $rawRate = (float) Context::getContextByKey("USD_EXCHANGE_RATE");
+        return ($rawRate > 0) ? $rawRate : self::DEFAULT_EXCHANGE_RATE;
+    }
+
+    private function getCheckoutItems(float $exchangeRate): array
     {
         $mockItems = array(
             array(
                 "sku" => "CAB-001",
-                "name" => "Cabaña El Capitán - Vista al Bosque",
+                "name" => "Cabaña Catalejo",
                 "description" => "Reserva por noche (2 personas)",
-                "unitPrice" => 120.00,
-                "unitTax" => 18.00,
+                "unitPriceHnl" => 2550.00,
+                "unitTaxHnl" => 382.50,
                 "quantity" => 2
             ),
             array(
                 "sku" => "SRV-002",
                 "name" => "Desayuno Campestre",
                 "description" => "Paquete de desayuno tradicional por día",
-                "unitPrice" => 15.00,
-                "unitTax" => 2.25,
+                "unitPriceHnl" => 382.50,
+                "unitTaxHnl" => 57.38,
                 "quantity" => 2
             )
         );
 
         $formatted = array();
         foreach ($mockItems as $item) {
-            $lineSubtotal = $item["unitPrice"] * $item["quantity"];
-            $lineTax = $item["unitTax"] * $item["quantity"];
-            $item["unitPriceFormatted"] = number_format($item["unitPrice"], 2, ".", ",");
-            $item["unitTaxFormatted"] = number_format($item["unitTax"], 2, ".", ",");
-            $item["lineTotalFormatted"] = number_format($lineSubtotal + $lineTax, 2, ".", ",");
-            $formatted[] = $item;
+            $qty = max(1, (int) $item["quantity"]);
+            $unitPriceHnl = (float) $item["unitPriceHnl"];
+            $unitTaxHnl = (float) $item["unitTaxHnl"];
+
+            $unitPriceUsd = round($unitPriceHnl / $exchangeRate, 2);
+            $unitTaxUsd = round($unitTaxHnl / $exchangeRate, 2);
+
+            $lineTotalHnl = round(($unitPriceHnl + $unitTaxHnl) * $qty, 2);
+            $lineTotalUsd = round(($unitPriceUsd + $unitTaxUsd) * $qty, 2);
+
+            $formatted[] = array(
+                "sku" => $item["sku"],
+                "name" => $item["name"],
+                "description" => $item["description"],
+                "quantity" => $qty,
+                "unitPriceHnl" => $unitPriceHnl,
+                "unitTaxHnl" => $unitTaxHnl,
+                "unitPrice" => $unitPriceUsd,
+                "unitTax" => $unitTaxUsd,
+                "unitPriceHnlFormatted" => number_format($unitPriceHnl, 2, ".", ","),
+                "unitTaxHnlFormatted" => number_format($unitTaxHnl, 2, ".", ","),
+                "lineTotalHnlFormatted" => number_format($lineTotalHnl, 2, ".", ","),
+                "lineTotalUsdFormatted" => number_format($lineTotalUsd, 2, ".", ",")
+            );
         }
 
         return $formatted;
@@ -135,18 +174,26 @@ class Checkout extends PublicController
 
     private function calculateTotals(array $items): array
     {
-        $subtotal = 0.0;
-        $tax = 0.0;
+        $subtotalHnl = 0.0;
+        $taxHnl = 0.0;
+        $subtotalUsd = 0.0;
+        $taxUsd = 0.0;
 
         foreach ($items as $item) {
-            $subtotal += ((float) $item["unitPrice"]) * ((int) $item["quantity"]);
-            $tax += ((float) $item["unitTax"]) * ((int) $item["quantity"]);
+            $qty = (int) $item["quantity"];
+            $subtotalHnl += ((float) $item["unitPriceHnl"]) * $qty;
+            $taxHnl += ((float) $item["unitTaxHnl"]) * $qty;
+            $subtotalUsd += ((float) $item["unitPrice"]) * $qty;
+            $taxUsd += ((float) $item["unitTax"]) * $qty;
         }
 
         return array(
-            "subtotal" => round($subtotal, 2),
-            "tax" => round($tax, 2),
-            "total" => round($subtotal + $tax, 2)
+            "subtotalHnl" => round($subtotalHnl, 2),
+            "taxHnl" => round($taxHnl, 2),
+            "totalHnl" => round($subtotalHnl + $taxHnl, 2),
+            "subtotalUsd" => round($subtotalUsd, 2),
+            "taxUsd" => round($taxUsd, 2),
+            "totalUsd" => round($subtotalUsd + $taxUsd, 2)
         );
     }
 
