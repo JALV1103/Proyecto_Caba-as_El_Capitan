@@ -3,6 +3,7 @@ CREATE TABLE
         `usercod` bigint(10) NOT NULL AUTO_INCREMENT,
         `useremail` varchar(80) DEFAULT NULL,
         `username` varchar(80) DEFAULT NULL,
+        `userphone` varchar(20) DEFAULT NULL,
         `userpswd` varchar(128) DEFAULT NULL,
         `userfching` datetime DEFAULT NULL,
         `userpswdest` char(3) DEFAULT NULL,
