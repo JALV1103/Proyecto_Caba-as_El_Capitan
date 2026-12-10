@@ -27,7 +27,16 @@ class Security {
     }
     public static function isLogged():bool
     {
-        return isset($_SESSION["login"]) && $_SESSION["login"]["isLogged"];
+        if (!isset($_SESSION["login"]) || empty($_SESSION["login"]["isLogged"])) {
+            return false;
+        }
+        $userId = intval($_SESSION["login"]["userId"] ?? 0);
+        if (!DaoSecurity::isUsuarioActivo($userId)) {
+            self::logout();
+            \Utilities\Nav::invalidateNavData();
+            return false;
+        }
+        return true;
     }
     public static function getUser()
     {

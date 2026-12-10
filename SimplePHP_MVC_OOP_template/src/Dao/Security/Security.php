@@ -131,6 +131,59 @@ class Security extends \Dao\Table
         return self::obtenerUnRegistro($sqlstr, $params);
     }
 
+    static public function getUsuarioById(int $usercod)
+    {
+        return self::obtenerUnRegistro(
+            "SELECT * FROM `usuario` WHERE `usercod` = :usercod;",
+            array("usercod" => $usercod)
+        );
+    }
+
+    static public function isUsuarioActivo(int $usercod): bool
+    {
+        if ($usercod <= 0) {
+            return false;
+        }
+        $row = self::obtenerUnRegistro(
+            "SELECT `userest` FROM `usuario` WHERE `usercod` = :usercod LIMIT 1;",
+            array("usercod" => $usercod)
+        );
+        return is_array($row) && ($row["userest"] ?? "") === Estados::ACTIVO;
+    }
+
+    static public function contarAdminsActivos(int $excluirUsercod = 0): int
+    {
+        $row = self::obtenerUnRegistro(
+            "SELECT COUNT(DISTINCT u.usercod) AS total
+             FROM `usuario` u
+             INNER JOIN `roles_usuarios` ru ON ru.usercod = u.usercod
+             WHERE u.userest = :activo
+               AND ru.rolescod = 'ADMIN'
+               AND ru.roleuserest = :activo
+               AND (ru.roleuserexp IS NULL OR ru.roleuserexp >= CURDATE())
+               AND u.usercod <> :excluir;",
+            array(
+                "activo" => Estados::ACTIVO,
+                "excluir" => $excluirUsercod,
+            )
+        );
+        return intval($row["total"] ?? 0);
+    }
+
+    static public function updateUsuarioEstado(int $usercod, string $nuevoEstado): bool
+    {
+        if (!in_array($nuevoEstado, array(Estados::ACTIVO, Estados::INACTIVO), true)) {
+            return false;
+        }
+        return self::executeNonQuery(
+            "UPDATE `usuario` SET `userest` = :userest WHERE `usercod` = :usercod;",
+            array(
+                "userest" => $nuevoEstado,
+                "usercod" => $usercod,
+            )
+        );
+    }
+
     static private function _saltPassword($password)
     {
         return hash_hmac(

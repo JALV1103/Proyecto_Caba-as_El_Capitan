@@ -67,6 +67,7 @@
             <th>Rol</th>
             <th>Estado</th>
             <th>Registro</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -77,8 +78,22 @@
             <td>{{useremail}}</td>
             <td>{{userphone}}</td>
             <td><span class="ec-cabin-tag">{{roles}}</span></td>
-            <td>{{estado}}</td>
+            <td><strong style="color:{{estadoColor}};">{{estado}}</strong></td>
             <td>{{fecha}}</td>
+            <td>
+              {{if esMismoUsuario}}
+              <small style="color:#6e5a4d;">Tu cuenta</small>
+              {{endif esMismoUsuario}}
+              {{if puedeCambiar}}
+              <form method="post" action="index.php?page=Mnt-Users-AdminUsers" style="margin:0;">
+                <input type="hidden" name="token" value="{{token}}" />
+                <input type="hidden" name="action" value="toggle_estado" />
+                <input type="hidden" name="usercod" value="{{usercod}}" />
+                <input type="hidden" name="estado" value="{{nuevoEstado}}" />
+                <button type="submit" style="{{accionStyle}}">{{accionLabel}}</button>
+              </form>
+              {{endif puedeCambiar}}
+            </td>
           </tr>
           {{endfor usuarios}}
         </tbody>
