@@ -117,28 +117,9 @@ class Transactions extends Table
         return self::obtenerUnRegistro($sql, array("paypalOrderId" => $paypalOrderId));
     }
 
-    public static function getTransactionsByUser(int $usercod): array
+    public static function getTransactionsByUser(int $usercod, array $filters = []): array
     {
-        $sql = "SELECT
-                    transactionId,
-                    usercod,
-                    referenceId,
-                    paypalOrderId,
-                    paypalCaptureId,
-                    paymentGateway,
-                    status,
-                    currency,
-                    subtotal,
-                    taxTotal,
-                    totalAmount,
-                    payerName,
-                    payerEmail,
-                    createdAt
-                FROM transactions
-                WHERE usercod = :usercod
-                ORDER BY createdAt DESC, transactionId DESC;";
-
-        return self::obtenerRegistros($sql, array("usercod" => $usercod));
+        return self::searchTransactions($filters, $usercod);
     }
 
     public static function getTransactionWithItems(int $transactionId, int $usercod): ?array
@@ -167,5 +148,118 @@ class Transactions extends Table
         );
 
         return $transaction;
+    }
+
+    public static function getTransactionWithItemsAdmin(int $transactionId): ?array
+    {
+        $sqlTx = "SELECT t.*, u.username, u.useremail
+                  FROM transactions t
+                  INNER JOIN usuario u ON u.usercod = t.usercod
+                  WHERE t.transactionId = :transactionId
+                  LIMIT 1;";
+        $transaction = self::obtenerUnRegistro(
+            $sqlTx,
+            array("transactionId" => $transactionId)
+        );
+
+        if (!$transaction) {
+            return null;
+        }
+
+        $sqlItems = "SELECT * FROM transaction_items
+                     WHERE transactionId = :transactionId
+                     ORDER BY itemId ASC;";
+        $transaction["items"] = self::obtenerRegistros(
+            $sqlItems,
+            array("transactionId" => $transactionId)
+        );
+
+        return $transaction;
+    }
+
+    public static function getAllTransactions(array $filters = []): array
+    {
+        return self::searchTransactions($filters, null);
+    }
+
+    public static function searchTransactions(array $filters = [], ?int $onlyUserCod = null): array
+    {
+        $sql = "SELECT
+                    t.transactionId,
+                    t.usercod,
+                    u.username,
+                    u.useremail,
+                    t.referenceId,
+                    t.paypalOrderId,
+                    t.paypalCaptureId,
+                    t.paymentGateway,
+                    t.status,
+                    t.currency,
+                    t.subtotal,
+                    t.taxTotal,
+                    t.totalAmount,
+                    t.payerName,
+                    t.payerEmail,
+                    t.createdAt
+                FROM transactions t
+                INNER JOIN usuario u ON u.usercod = t.usercod
+                WHERE 1 = 1";
+
+        $params = array();
+
+        if ($onlyUserCod !== null && $onlyUserCod > 0) {
+            $sql .= " AND t.usercod = :usercod";
+            $params["usercod"] = $onlyUserCod;
+        }
+
+        $q = trim((string) ($filters["q"] ?? ""));
+        if ($q !== "") {
+            $like = "%" . $q . "%";
+            $sql .= " AND (
+                t.referenceId LIKE :qRef
+                OR t.paypalOrderId LIKE :qOrder
+                OR t.paypalCaptureId LIKE :qCapture
+                OR t.payerName LIKE :qPayer
+                OR t.payerEmail LIKE :qPayerEmail
+                OR u.username LIKE :qUsername
+                OR u.useremail LIKE :qUseremail
+                OR EXISTS (
+                    SELECT 1 FROM transaction_items ti
+                    WHERE ti.transactionId = t.transactionId
+                      AND (ti.itemName LIKE :qItemName OR ti.itemSku LIKE :qItemSku)
+                )
+            )";
+            $params["qRef"] = $like;
+            $params["qOrder"] = $like;
+            $params["qCapture"] = $like;
+            $params["qPayer"] = $like;
+            $params["qPayerEmail"] = $like;
+            $params["qUsername"] = $like;
+            $params["qUseremail"] = $like;
+            $params["qItemName"] = $like;
+            $params["qItemSku"] = $like;
+        }
+
+        $status = strtoupper(trim((string) ($filters["status"] ?? "")));
+        if ($status !== "") {
+            $sql .= " AND t.status = :status";
+            $params["status"] = $status;
+        }
+
+        $desde = trim((string) ($filters["desde"] ?? ""));
+        if ($desde !== "" && preg_match("/^\d{4}-\d{2}-\d{2}$/", $desde)) {
+            $sql .= " AND DATE(t.createdAt) >= :desde";
+            $params["desde"] = $desde;
+        }
+
+        $hasta = trim((string) ($filters["hasta"] ?? ""));
+        if ($hasta !== "" && preg_match("/^\d{4}-\d{2}-\d{2}$/", $hasta)) {
+            $sql .= " AND DATE(t.createdAt) <= :hasta";
+            $params["hasta"] = $hasta;
+        }
+
+        $sql .= " ORDER BY t.createdAt DESC, t.transactionId DESC;";
+
+        return self::obtenerRegistros($sql, $params);
     }
 }
