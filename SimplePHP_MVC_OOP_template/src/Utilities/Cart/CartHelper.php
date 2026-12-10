@@ -9,6 +9,7 @@ namespace Utilities\Cart;
 class CartHelper
 {
     private const MAX_NOCHES = 30;
+    public const ISV_TASA = 0.15;
 
     public static function e($valor): string
     {
@@ -54,6 +55,19 @@ class CartHelper
     public static function subtotal(int $noches, int $adultos, int $ninos, float $pa, float $pn): float
     {
         return round($noches * ($adultos * $pa + $ninos * $pn), 2);
+    }
+
+    /** Desglosa un monto con ISV incluido en base gravable, impuesto y total. */
+    public static function desgloseIsv(float $totalConIsv, float $tasa = self::ISV_TASA): array
+    {
+        $total = round($totalConIsv, 2);
+        $subtotal = round($total / (1 + $tasa), 2);
+        $impuesto = round($total - $subtotal, 2);
+        return [
+            "subtotal" => $subtotal,
+            "impuesto" => $impuesto,
+            "total" => $total,
+        ];
     }
 
     // ---- Token CSRF ----------------------------------------------------

@@ -47,7 +47,7 @@
 </div>
 <dl class="carrito-calculo">
 <div><dt>Noches</dt><dd id="resNoches">{{nochesTexto}}</dd></div>
-<div class="carrito-resumen-total"><dt>Total estimado</dt><dd id="resTotal">{{totalTexto}}</dd></div>
+<div class="carrito-resumen-total"><dt>Total estimado (ISV 15% incl.)</dt><dd id="resTotal">{{totalTexto}}</dd></div>
 </dl>
 <div class="carrito-botones">
 {{if showGuardar}}

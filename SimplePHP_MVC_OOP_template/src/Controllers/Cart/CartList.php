@@ -57,12 +57,15 @@ class CartList extends PrivateController
             ];
         }
 
+        $desglose = H::desgloseIsv($total);
         $datos = [
             "items" => $items,
             "hayItems" => count($items) > 0,
             "vacio" => count($items) === 0,
             "cantidad" => H::plural(count($items), "reserva", "reservas"),
-            "total" => H::dinero($total),
+            "subtotal" => H::dinero($desglose["subtotal"]),
+            "impuesto" => H::dinero($desglose["impuesto"]),
+            "total" => H::dinero($desglose["total"]),
             "token" => H::token(),
         ];
         Renderer::render("cart/cartList", array_merge($datos, H::popFlash()));

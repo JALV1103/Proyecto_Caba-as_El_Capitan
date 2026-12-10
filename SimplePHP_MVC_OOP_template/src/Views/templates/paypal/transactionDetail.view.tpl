@@ -52,6 +52,7 @@
             <th>Código</th>
             <th>Cabaña / Servicio</th>
             <th class="text-right">Precio Unit.</th>
+            <th class="text-right">ISV (15%)</th>
             <th class="text-center">Noches / Cant.</th>
             <th class="text-right">Total</th>
           </tr>
@@ -65,6 +66,7 @@
               <span class="checkout-item-desc">{{itemDescription}}</span>
             </td>
             <td class="text-right">$ {{unitPrice}} {{~currency}}</td>
+            <td class="text-right">$ {{unitTax}} {{~currency}}</td>
             <td class="text-center">{{quantity}}</td>
             <td class="text-right"><strong>$ {{lineTotal}} {{~currency}}</strong></td>
           </tr>
@@ -76,11 +78,11 @@
 
     <div class="checkout-totals">
       <div class="checkout-total-row">
-        <span>Subtotal</span>
+        <span>Subtotal (sin ISV)</span>
         <span>$ {{subtotal}} {{currency}}</span>
       </div>
       <div class="checkout-total-row">
-        <span>Impuestos</span>
+        <span>ISV (15% incluido)</span>
         <span>$ {{taxTotal}} {{currency}}</span>
       </div>
       <div class="checkout-total-row checkout-total-row--grand">

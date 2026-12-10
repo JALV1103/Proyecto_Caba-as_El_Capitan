@@ -177,16 +177,20 @@ class Checkout extends PrivateController
             $noches = max(1, intval($row["noches"]));
             $adultos = intval($row["adultos"]);
             $ninos = intval($row["ninos"]);
-            $subtotalHnl = (float) $row["subtotal"];
+            $totalConIsvHnl = (float) $row["subtotal"];
 
-            $unitPriceHnl = round($subtotalHnl / $noches, 2);
-            $unitTaxHnl = 0.00;
+            $unitTotalHnl = round($totalConIsvHnl / $noches, 2);
+            $desgloseHnl = CartHelper::desgloseIsv($unitTotalHnl);
+            $unitPriceHnl = $desgloseHnl["subtotal"];
+            $unitTaxHnl = $desgloseHnl["impuesto"];
 
-            $unitPriceUsd = round($unitPriceHnl / $exchangeRate, 2);
-            $unitTaxUsd = 0.00;
+            $unitTotalUsd = round($unitTotalHnl / $exchangeRate, 2);
+            $desgloseUsd = CartHelper::desgloseIsv($unitTotalUsd);
+            $unitPriceUsd = $desgloseUsd["subtotal"];
+            $unitTaxUsd = $desgloseUsd["impuesto"];
 
-            $lineTotalHnl = round($unitPriceHnl * $noches, 2);
-            $lineTotalUsd = round($unitPriceUsd * $noches, 2);
+            $lineTotalHnl = round($unitTotalHnl * $noches, 2);
+            $lineTotalUsd = round($unitTotalUsd * $noches, 2);
 
             $numero = $row["numero_cabana"] ?: $row["id_cabana"];
             $huespedes = CartHelper::plural($adultos, "adulto", "adultos");

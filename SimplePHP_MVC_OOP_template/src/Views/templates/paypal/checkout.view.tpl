@@ -22,7 +22,7 @@
             <th>Código</th>
             <th>Cabaña / Servicio</th>
             <th class="text-right">Precio Unit.</th>
-            <th class="text-right">Impuesto</th>
+            <th class="text-right">ISV (15%)</th>
             <th class="text-center">Cant.</th>
             <th class="text-right">Total (L.)</th>
             <th class="text-right">Equiv. USD</th>
@@ -49,11 +49,11 @@
 
     <div class="checkout-totals">
       <div class="checkout-total-row">
-        <span>Subtotal (Lps)</span>
+        <span>Subtotal (sin ISV)</span>
         <span>{{currencyHnl}} {{subtotalHnl}}</span>
       </div>
       <div class="checkout-total-row">
-        <span>Impuestos (Lps)</span>
+        <span>ISV (15% incluido)</span>
         <span>{{currencyHnl}} {{taxHnl}}</span>
       </div>
       <div class="checkout-total-row">
@@ -71,7 +71,7 @@
     </div>
 
     <div class="checkout-alert checkout-alert--info">
-      PayPal procesa el cobro en Dólares (<strong>USD</strong>). Se cobrará el equivalente exacto a tu total en Lempiras.
+      PayPal procesa el cobro en Dólares (<strong>USD</strong>). El 15% de ISV ya está incluido en el precio de cada cabaña.
     </div>
 
     <form action="index.php?page=Checkout_Checkout" method="post" class="checkout-actions">

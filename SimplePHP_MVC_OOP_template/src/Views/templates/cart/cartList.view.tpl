@@ -43,6 +43,8 @@
 <h2>Resumen</h2>
 <dl>
 <div><dt>Reservas</dt><dd>{{cantidad}}</dd></div>
+<div><dt>Subtotal (sin ISV)</dt><dd>{{subtotal}}</dd></div>
+<div><dt>ISV (15% incluido)</dt><dd>{{impuesto}}</dd></div>
 <div class="carrito-resumen-total"><dt>Total</dt><dd>{{total}}</dd></div>
 </dl>
 <a class="ec-btn ec-btn-primary carrito-ancho" href="index.php?page=Checkout_Checkout">Pagar con PayPal</a>
