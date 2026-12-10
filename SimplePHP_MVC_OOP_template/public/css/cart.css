@@ -1,0 +1,276 @@
+.carrito {
+  padding: 2.25rem 0 3rem;
+}
+
+.carrito-head {
+  margin-bottom: 1.5rem;
+}
+
+.carrito-head h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.9rem;
+  color: #362117;
+}
+
+.carrito-head p {
+  margin: 0;
+  color: #6e5a4d;
+}
+
+.carrito-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.carrito-aviso {
+  padding: 0.85rem 1.1rem;
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+  font-weight: 600;
+}
+
+.carrito-aviso.ok {
+  background-color: #e6f2ec;
+  border: 1px solid #a9cfb9;
+  color: #2f5b47;
+}
+
+.carrito-aviso.error {
+  background-color: #fdecea;
+  border: 1px solid #f5b7b1;
+  color: #922b21;
+}
+
+.carrito-aviso.error p {
+  margin: 0.2rem 0;
+}
+
+.carrito-catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.35rem;
+}
+
+.carrito-datos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: #33261f;
+}
+
+.carrito-datos li {
+  padding: 0.22rem 0;
+  border-bottom: 1px dashed #e0d0c0;
+}
+
+.carrito-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .carrito-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.carrito-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.carrito-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  background-color: #fffaf4;
+  border: 1px solid #e0d0c0;
+  border-radius: 10px;
+  padding: 1rem;
+  box-shadow: 0 4px 12px rgba(54, 33, 23, 0.06);
+}
+
+.carrito-item img {
+  width: 115px;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.carrito-item-info {
+  flex: 1 1 220px;
+}
+
+.carrito-item-info h3 {
+  margin: 0 0 0.25rem;
+  color: #362117;
+  font-size: 1.1rem;
+}
+
+.carrito-fechas,
+.carrito-huespedes {
+  margin: 0.15rem 0;
+  font-size: 0.88rem;
+  color: #6e5a4d;
+}
+
+.carrito-alerta {
+  color: #c0392b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0.35rem 0;
+}
+
+.carrito-acciones {
+  display: flex;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.carrito-acciones a {
+  color: #2f5b47;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.carrito-acciones a.carrito-quitar {
+  color: #c0392b;
+}
+
+.carrito-item-total {
+  font-size: 1.15rem;
+  color: #362117;
+  margin-left: auto;
+}
+
+.carrito-resumen h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.2rem;
+  color: #362117;
+}
+
+.carrito-resumen dl,
+.carrito-calculo {
+  margin: 0 0 1rem;
+}
+
+.carrito-resumen dl > div,
+.carrito-calculo > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+  color: #6e5a4d;
+}
+
+.carrito-resumen-total {
+  border-top: 1px solid #d4b080;
+  margin-top: 0.4rem;
+  padding-top: 0.6rem !important;
+  font-weight: 700;
+  color: #362117 !important;
+  font-size: 1.1rem;
+}
+
+.carrito-ancho {
+  width: 100%;
+  margin-bottom: 0.6rem;
+}
+
+.carrito-btn-linea {
+  background-color: #fffaf4;
+  color: #362117 !important;
+  border: 1.5px solid #5b3a29;
+}
+
+.carrito-btn-linea:hover {
+  background-color: #f0dfc7;
+}
+
+.carrito-vaciar {
+  width: 100%;
+  background: transparent;
+  color: #c0392b;
+  border: 1px solid #f5b7b1;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.carrito-vaciar:hover {
+  background-color: #fdecea;
+}
+
+.carrito-vacio {
+  text-align: center;
+  padding: 2rem;
+}
+
+.carrito-vacio h2 {
+  margin: 0 0 0.4rem;
+}
+
+.carrito-vacio p {
+  margin: 0 0 1.25rem;
+  color: #6e5a4d;
+}
+
+.carrito-form-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .carrito-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.carrito-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.carrito-campos label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.88rem;
+  color: #362117;
+}
+
+.carrito-campos input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+}
+
+.carrito-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: center;
+}
+
+.carrito-volver {
+  color: #5b3a29;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.carrito-total-final {
+  margin-top: 1.25rem;
+  font-size: 1.15rem;
+  color: #362117;
+}
