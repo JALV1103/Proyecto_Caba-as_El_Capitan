@@ -11,6 +11,9 @@ use Views\Renderer;
 class CabanaForm extends PrivateController
 {
     private const LISTA = "index.php?page=Mnt-Cabanas-CabanaList";
+    private const IMAGEN_DEFAULT = "area_social_1.jpg";
+    private const UPLOAD_DIR = "public/imgs/cabanas/";
+    private const MAX_IMAGE_BYTES = 5242880;
     private const MODOS = [
         "INS" => "Nueva cabaña",
         "DSP" => "Detalle de la cabaña",
@@ -25,6 +28,7 @@ class CabanaForm extends PrivateController
         "numero_cabana" => "",
         "nombre" => "",
         "descripcion" => "",
+        "imagen" => "area_social_1.jpg",
         "capacidad_adultos" => 2,
         "capacidad_ninos" => 0,
         "capacidad_total" => 2,
@@ -35,6 +39,7 @@ class CabanaForm extends PrivateController
 
     public function run(): void
     {
+        Site::addLink("public/css/cabanas.css");
         $this->cargar();
         if ($this->isPostBack() && $this->mode !== "DSP") {
             $this->procesar();
@@ -56,13 +61,18 @@ class CabanaForm extends PrivateController
         if (!$this->isFeatureAutorized("Controllers\\Mnt\\Cabanas\\" . $this->mode)) {
             throw new PrivateNoAuthException();
         }
-        if ($this->mode !== "INS") {
-            $this->id = intval($_GET["id_cabana"] ?? 0);
-            $fila = Cabanas::getById($this->id);
-            if (!$fila) {
-                $this->salir("La cabaña no existe");
-            }
-            $this->cabana = array_intersect_key($fila, $this->cabana);
+        if ($this->mode === "INS") {
+            $this->cabana["numero_cabana"] = (string) Cabanas::getNextNumeroCabana();
+            return;
+        }
+        $this->id = intval($_GET["id_cabana"] ?? 0);
+        $fila = Cabanas::getById($this->id);
+        if (!$fila) {
+            $this->salir("La cabaña no existe");
+        }
+        $this->cabana = array_intersect_key($fila, $this->cabana);
+        if (empty($this->cabana["imagen"])) {
+            $this->cabana["imagen"] = self::IMAGEN_DEFAULT;
         }
     }
 
@@ -74,8 +84,10 @@ class CabanaForm extends PrivateController
         }
 
         if ($this->mode === "DEL") {
+            $imagenAnterior = $this->cabana["imagen"] ?? "";
             try {
                 Cabanas::delete($this->id);
+                $this->eliminarImagenSubidaSiAplica($imagenAnterior);
             } catch (\PDOException $ex) {
                 if ($ex->getCode() != "23000") {
                     throw $ex;
@@ -85,10 +97,27 @@ class CabanaForm extends PrivateController
             $this->salir("Cabaña eliminada");
         }
 
+        $imagenAnterior = $this->cabana["imagen"] ?? "";
         foreach (array_keys($this->cabana) as $campo) {
-            $this->cabana[$campo] = trim($_POST[$campo] ?? "");
+            $this->cabana[$campo] = trim((string) ($_POST[$campo] ?? $this->cabana[$campo]));
         }
+        if ($this->mode === "INS" && $this->cabana["numero_cabana"] === "") {
+            $this->cabana["numero_cabana"] = (string) Cabanas::getNextNumeroCabana();
+        }
+
+        $imagenSeleccionada = basename(trim((string) ($_POST["imagen_existente"] ?? "")));
+        if ($imagenSeleccionada !== "" && is_file(self::UPLOAD_DIR . $imagenSeleccionada)) {
+            $this->cabana["imagen"] = $imagenSeleccionada;
+        } elseif ($this->cabana["imagen"] === "") {
+            $this->cabana["imagen"] = self::IMAGEN_DEFAULT;
+        }
+
         $this->validar();
+        $imagenSubida = $this->procesarImagenSubida();
+        if ($imagenSubida !== null) {
+            $this->cabana["imagen"] = $imagenSubida;
+        }
+
         if (count($this->errores) > 0) {
             return;
         }
@@ -99,6 +128,9 @@ class CabanaForm extends PrivateController
                 Cabanas::insert($datos);
             } else {
                 Cabanas::update($this->id, $datos);
+                if ($imagenSubida !== null && $imagenAnterior !== $imagenSubida) {
+                    $this->eliminarImagenSubidaSiAplica($imagenAnterior);
+                }
             }
         } catch (\PDOException $ex) {
             if ($ex->getCode() != "23000") {
@@ -108,6 +140,84 @@ class CabanaForm extends PrivateController
             return;
         }
         $this->salir($this->mode === "INS" ? "Cabaña creada" : "Cabaña actualizada");
+    }
+
+    private function procesarImagenSubida(): ?string
+    {
+        if (!isset($_FILES["imagen_archivo"]) || $_FILES["imagen_archivo"]["error"] === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        $archivo = $_FILES["imagen_archivo"];
+        if ($archivo["error"] !== UPLOAD_ERR_OK) {
+            $this->errores[] = "Error al subir la imagen (código " . intval($archivo["error"]) . ").";
+            return null;
+        }
+
+        if ($archivo["size"] > self::MAX_IMAGE_BYTES) {
+            $this->errores[] = "La imagen no puede superar los 5 MB.";
+            return null;
+        }
+
+        $ext = strtolower(pathinfo((string) $archivo["name"], PATHINFO_EXTENSION));
+        $permitidas = ["jpg", "jpeg", "png", "webp"];
+        if (!in_array($ext, $permitidas, true)) {
+            $this->errores[] = "Formato de imagen no válido. Usa JPG, PNG o WEBP.";
+            return null;
+        }
+
+        $infoImagen = @getimagesize($archivo["tmp_name"]);
+        if ($infoImagen === false) {
+            $this->errores[] = "El archivo seleccionado no es una imagen válida.";
+            return null;
+        }
+
+        if (!is_dir(self::UPLOAD_DIR)) {
+            mkdir(self::UPLOAD_DIR, 0775, true);
+        }
+
+        $nombreDestino = "cabana_" . date("YmdHis") . "_" . bin2hex(random_bytes(4)) . "." . $ext;
+        $rutaDestino = self::UPLOAD_DIR . $nombreDestino;
+        if (!move_uploaded_file($archivo["tmp_name"], $rutaDestino)) {
+            $this->errores[] = "No se pudo guardar la imagen en la carpeta del servidor.";
+            return null;
+        }
+
+        return $nombreDestino;
+    }
+
+    private function eliminarImagenSubidaSiAplica(string $archivo): void
+    {
+        if (strpos($archivo, "cabana_20") !== 0) {
+            return;
+        }
+        $ruta = self::UPLOAD_DIR . basename($archivo);
+        if (is_file($ruta)) {
+            @unlink($ruta);
+        }
+    }
+
+    private function getImagenesDisponibles(string $actual): array
+    {
+        $lista = [];
+        if (!is_dir(self::UPLOAD_DIR)) {
+            return $lista;
+        }
+        $archivos = scandir(self::UPLOAD_DIR);
+        foreach ($archivos as $archivo) {
+            if ($archivo === "." || $archivo === "..") {
+                continue;
+            }
+            $ext = strtolower(pathinfo($archivo, PATHINFO_EXTENSION));
+            if (!in_array($ext, ["jpg", "jpeg", "png", "webp"], true)) {
+                continue;
+            }
+            $lista[] = [
+                "archivo" => htmlspecialchars($archivo, ENT_QUOTES, "UTF-8"),
+                "selected" => ($archivo === $actual) ? "selected" : ""
+            ];
+        }
+        return $lista;
     }
 
     private function validar(): void
@@ -140,7 +250,7 @@ class CabanaForm extends PrivateController
         $_SESSION["CABANA_TOKEN"] = bin2hex(random_bytes(32));
         $soloLectura = in_array($this->mode, ["DSP", "DEL"]);
         $datos = array_map(function ($v) {
-            return htmlspecialchars((string) $v);
+            return htmlspecialchars((string) $v, ENT_QUOTES, "UTF-8");
         }, $this->cabana);
 
         $datos["titulo"] = self::MODOS[$this->mode];
@@ -148,12 +258,14 @@ class CabanaForm extends PrivateController
         $datos["action"] = "index.php?page=Mnt-Cabanas-CabanaForm&mode=" . $this->mode . "&id_cabana=" . $this->id;
         $datos["readonly"] = $soloLectura ? "readonly" : "";
         $datos["disabled"] = $soloLectura ? "disabled" : "";
+        $datos["canUpload"] = !$soloLectura;
+        $datos["imagenesDisponibles"] = $this->getImagenesDisponibles((string) $this->cabana["imagen"]);
         $datos["selDisponible"] = $this->cabana["estado"] === "DISPONIBLE" ? "selected" : "";
         $datos["selMantenimiento"] = $this->cabana["estado"] === "MANTENIMIENTO" ? "selected" : "";
         $datos["showGuardar"] = $this->mode !== "DSP";
         $datos["boton"] = $this->mode === "DEL" ? "Eliminar" : "Guardar";
         $datos["errores"] = array_map(function ($e) {
-            return ["error" => $e];
+            return ["error" => htmlspecialchars((string) $e, ENT_QUOTES, "UTF-8")];
         }, $this->errores);
 
         Renderer::render("mnt/cabanas/cabanaForm", $datos);

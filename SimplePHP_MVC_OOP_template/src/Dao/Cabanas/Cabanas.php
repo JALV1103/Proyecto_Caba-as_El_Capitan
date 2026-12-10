@@ -6,7 +6,7 @@ use Dao\Table;
 
 class Cabanas extends Table
 {
-    private const CAMPOS = "numero_cabana, nombre, descripcion, capacidad_adultos, capacidad_ninos, capacidad_total, precio_adulto, precio_nino, estado";
+    private const CAMPOS = "numero_cabana, nombre, descripcion, imagen, capacidad_adultos, capacidad_ninos, capacidad_total, precio_adulto, precio_nino, estado";
 
     public static function getAll(): array
     {
@@ -21,10 +21,19 @@ class Cabanas extends Table
         );
     }
 
+    public static function getNextNumeroCabana(): int
+    {
+        $fila = self::obtenerUnRegistro(
+            "SELECT COALESCE(MAX(numero_cabana), 0) + 1 AS siguiente FROM cabanas;",
+            []
+        );
+        return max(1, intval($fila["siguiente"] ?? 1));
+    }
+
     public static function insert(array $datos)
     {
         return self::executeNonQuery(
-            "INSERT INTO cabanas (" . self::CAMPOS . ") VALUES (:numero_cabana, :nombre, :descripcion, :capacidad_adultos, :capacidad_ninos, :capacidad_total, :precio_adulto, :precio_nino, :estado);",
+            "INSERT INTO cabanas (" . self::CAMPOS . ") VALUES (:numero_cabana, :nombre, :descripcion, :imagen, :capacidad_adultos, :capacidad_ninos, :capacidad_total, :precio_adulto, :precio_nino, :estado);",
             $datos
         );
     }
@@ -33,7 +42,7 @@ class Cabanas extends Table
     {
         $datos["id_cabana"] = $id;
         return self::executeNonQuery(
-            "UPDATE cabanas SET numero_cabana = :numero_cabana, nombre = :nombre, descripcion = :descripcion, capacidad_adultos = :capacidad_adultos, capacidad_ninos = :capacidad_ninos, capacidad_total = :capacidad_total, precio_adulto = :precio_adulto, precio_nino = :precio_nino, estado = :estado WHERE id_cabana = :id_cabana;",
+            "UPDATE cabanas SET numero_cabana = :numero_cabana, nombre = :nombre, descripcion = :descripcion, imagen = :imagen, capacidad_adultos = :capacidad_adultos, capacidad_ninos = :capacidad_ninos, capacidad_total = :capacidad_total, precio_adulto = :precio_adulto, precio_nino = :precio_nino, estado = :estado WHERE id_cabana = :id_cabana;",
             $datos
         );
     }
