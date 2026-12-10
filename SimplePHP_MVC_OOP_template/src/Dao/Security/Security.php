@@ -47,13 +47,26 @@ class Security extends \Dao\Table
         return self::obtenerRegistros($sqlstr, array());
     }
 
-    static public function newUsuario($email, $password)
+    static public function newUsuario($email, $password, $userName = "", $phone = "", $rolescod = "CLIENTE")
     {
+        $email = strtolower(trim((string) $email));
+        $cleanName = trim((string) $userName);
+        $cleanPhone = trim((string) $phone);
+        $rolePermitido = in_array($rolescod, array("CLIENTE", "ADMIN"), true) ? $rolescod : "CLIENTE";
+        $userTipo = $rolePermitido === "ADMIN" ? UsuarioTipo::ADMINITRADAOR : UsuarioTipo::PUBLICO;
+
         if (!\Utilities\Validators::IsValidEmail($email)) {
             throw new Exception("Correo no es válido");
         }
         if (!\Utilities\Validators::IsValidPassword($password)) {
             throw new Exception("Contraseña debe ser almenos 8 caracteres, 1 número, 1 mayúscula, 1 símbolo especial");
+        }
+        if (self::getUsuarioByEmail($email)) {
+            throw new Exception("Ya existe una cuenta registrada con ese correo electrónico.");
+        }
+
+        if ($cleanName === "") {
+            $cleanName = explode("@", $email)[0] ?: "Cliente";
         }
 
         $newUser = self::_usuarioStruct();
@@ -65,24 +78,49 @@ class Security extends \Dao\Table
         unset($newUser["userpswdchg"]);
 
         $newUser["useremail"] = $email;
-        $newUser["username"] = "John Doe";
+        $newUser["username"] = mb_substr($cleanName, 0, 80);
+        $newUser["userphone"] = $cleanPhone !== "" ? mb_substr($cleanPhone, 0, 20) : null;
         $newUser["userpswd"] = $hashedPassword;
         $newUser["userpswdest"] = Estados::ACTIVO;
         $newUser["userpswdexp"] = date('Y-m-d', time() + 7776000);  //(3*30*24*60*60) (m d h mi s)
         $newUser["userest"] = Estados::ACTIVO;
         $newUser["useractcod"] = hash("sha256", $email.time());
-        $newUser["usertipo"] = UsuarioTipo::PUBLICO;
+        $newUser["usertipo"] = $userTipo;
 
-        $sqlIns = "INSERT INTO `usuario` (`useremail`, `username`, `userpswd`,
+        $sqlIns = "INSERT INTO `usuario` (`useremail`, `username`, `userphone`, `userpswd`,
             `userfching`, `userpswdest`, `userpswdexp`, `userest`, `useractcod`,
             `userpswdchg`, `usertipo`)
             VALUES
-            ( :useremail, :username, :userpswd,
+            ( :useremail, :username, :userphone, :userpswd,
             now(), :userpswdest, :userpswdexp, :userest, :useractcod,
             now(), :usertipo);";
 
-        return self::executeNonQuery($sqlIns, $newUser);
+        $inserted = self::executeNonQuery($sqlIns, $newUser);
+        if ($inserted) {
+            $newUserCod = intval(self::getConn()->lastInsertId());
+            if ($newUserCod > 0) {
+                $sqlAssignRole = "INSERT IGNORE INTO roles_usuarios (usercod, rolescod, roleuserest, roleuserfch, roleuserexp)
+                    SELECT :usercod, rolescod, 'ACT', NOW(), '2099-12-31'
+                    FROM roles WHERE rolescod = :rolescod;";
+                self::executeNonQuery($sqlAssignRole, array(
+                    "usercod" => $newUserCod,
+                    "rolescod" => $rolePermitido,
+                ));
+            }
+        }
+        return $inserted;
 
+    }
+
+    static public function getUsuariosConRoles(): array
+    {
+        $sql = "SELECT u.usercod, u.username, u.useremail, u.userphone, u.usertipo, u.userest, u.userfching,
+                    COALESCE(GROUP_CONCAT(DISTINCT ru.rolescod ORDER BY ru.rolescod SEPARATOR ', '), 'Sin rol') AS roles
+                FROM usuario u
+                LEFT JOIN roles_usuarios ru ON ru.usercod = u.usercod AND ru.roleuserest = 'ACT'
+                GROUP BY u.usercod, u.username, u.useremail, u.userphone, u.usertipo, u.userest, u.userfching
+                ORDER BY u.usercod DESC;";
+        return self::obtenerRegistros($sql, array());
     }
 
     static public function getUsuarioByEmail($email)
@@ -122,6 +160,7 @@ class Security extends \Dao\Table
             "usercod"      => "",
             "useremail"    => "",
             "username"     => "",
+            "userphone"    => null,
             "userpswd"     => "",
             "userfching"   => "",
             "userpswdest"  => "",
@@ -158,14 +197,24 @@ class Security extends \Dao\Table
 
     static public function getFeatureByUsuario($userCod, $fncod)
     {
-        $sqlstr = "select * from
-        funciones_roles a inner join roles_usuarios b on a.rolescod = b.rolescod
-        where a.fnrolest = 'ACT' and b.roleuserest='ACT' and b.usercod=:usercod
-        and a.fncod=:fncod limit 1;";
+        $sqlstr = "SELECT 1
+            FROM funciones_roles a
+            INNER JOIN roles_usuarios b ON a.rolescod = b.rolescod
+            INNER JOIN roles r ON r.rolescod = a.rolescod
+            INNER JOIN funciones f ON f.fncod = a.fncod
+            WHERE a.fnrolest = 'ACT'
+              AND b.roleuserest = 'ACT'
+              AND r.rolesest = 'ACT'
+              AND f.fnest = 'ACT'
+              AND (a.fnexp IS NULL OR a.fnexp >= CURDATE())
+              AND (b.roleuserexp IS NULL OR b.roleuserexp >= CURDATE())
+              AND b.usercod = :usercod
+              AND a.fncod = :fncod
+            LIMIT 1;";
         $resultados = self::obtenerRegistros(
             $sqlstr,
             array(
-                "usercod"=> $userCod,
+                "usercod" => $userCod,
                 "fncod" => $fncod
             )
         );
@@ -235,7 +284,7 @@ class Security extends \Dao\Table
 
     static public function removeFeatureFromRol($fncod, $rolescod)
     {
-        $sqldel = "UPDATE funciones_roles set roleuserest='INA'
+        $sqldel = "UPDATE funciones_roles set fnrolest='INA'
         where fncod=:fncod and rolescod=:rolescod;";
         return self::executeNonQuery(
             $sqldel,
