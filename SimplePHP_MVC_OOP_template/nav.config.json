@@ -8,7 +8,7 @@
     {
       "id": "Menu_SignUp",
       "nav_url": "index.php?page=Sec_Register",
-      "nav_label": "<i class=\"fas fa-sign-in-alt\"></i>&nbsp;Crear Cuenta"
+      "nav_label": "<i class=\"fas fa-user-plus\"></i>&nbsp;Crear Cuenta"
     }
   ],
   "private": [
@@ -28,14 +28,29 @@
       "nav_label": "Mis reservas"
     },
     {
-      "id": "Menu_PaymentCheckout",
-      "nav_url": "index.php?page=Checkout_Checkout",
-      "nav_label": "Carretilla de Compra"
+      "id": "Menu_Checkout_TransactionList",
+      "nav_url": "index.php?page=Checkout_TransactionList",
+      "nav_label": "Mis pagos"
     },
     {
       "id": "Menu_Mnt_Cabanas",
       "nav_url": "index.php?page=Mnt-Cabanas-CabanaList",
       "nav_label": "Cabañas"
+    },
+    {
+      "id": "Menu_Mnt_Reservas",
+      "nav_url": "index.php?page=Mnt-Cabanas-ReservasList",
+      "nav_label": "Reservas (Admin)"
+    },
+    {
+      "id": "Menu_Mnt_Transactions",
+      "nav_url": "index.php?page=Checkout-AllTransactions",
+      "nav_label": "Pagos (Admin)"
+    },
+    {
+      "id": "Menu_Mnt_AdminUsers",
+      "nav_url": "index.php?page=Mnt-Users-AdminUsers",
+      "nav_label": "Admins"
     }
   ]
 }
