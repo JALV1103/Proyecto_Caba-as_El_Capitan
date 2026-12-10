@@ -7,6 +7,7 @@ use Dao\Cabanas\Cabanas;
 use Dao\Cart\CarritoCabanas;
 use Utilities\Cart\CartHelper as H;
 use Utilities\Security;
+use Utilities\Site;
 use Views\Renderer;
 
 /**
@@ -16,6 +17,7 @@ class Catalog extends PrivateController
 {
     public function run(): void
     {
+        Site::addLink("public/css/cart.css");
         $cabanas = [];
         foreach (Cabanas::getAll() as $c) {
             if ($c["estado"] !== "DISPONIBLE") {
@@ -27,7 +29,7 @@ class Catalog extends PrivateController
                 "numero" => H::e($c["numero_cabana"]),
                 "nombre" => H::e($c["nombre"]),
                 "descripcion" => H::e(mb_strimwidth($descripcion, 0, 150, "…", "UTF-8")),
-                "imagen" => H::imagen($c["nombre"]),
+                "imagen" => !empty($c["imagen"]) ? H::e($c["imagen"]) : H::imagen($c["nombre"]),
                 "capacidad" => H::plural(intval($c["capacidad_total"]), "huésped", "huéspedes"),
                 "detalleCapacidad" => H::plural(intval($c["capacidad_adultos"]), "adulto", "adultos")
                     . " y " . H::plural(intval($c["capacidad_ninos"]), "niño", "niños"),

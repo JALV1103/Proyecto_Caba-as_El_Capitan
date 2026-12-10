@@ -19,6 +19,7 @@ class CartList extends PrivateController
 
     public function run(): void
     {
+        Site::addLink("public/css/cart.css");
         $usercod = intval(Security::getUserId());
 
         if ($this->isPostBack()) {
@@ -46,7 +47,7 @@ class CartList extends PrivateController
             $items[] = [
                 "id_item" => intval($i["id_item"]),
                 "nombre" => H::e($i["nombre"]),
-                "imagen" => H::imagen($i["nombre"]),
+                "imagen" => !empty($i["imagen_cabana"]) ? H::e($i["imagen_cabana"]) : H::imagen($i["nombre"]),
                 "entrada" => H::fechaCorta($i["fecha_entrada"]),
                 "salida" => H::fechaCorta($i["fecha_salida"]),
                 "noches" => H::plural(intval($i["noches"]), "noche", "noches"),

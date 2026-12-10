@@ -36,6 +36,7 @@ class CartForm extends PrivateController
 
     public function run(): void
     {
+        Site::addLink("public/css/cart.css");
         $this->usercod = intval(Security::getUserId());
         $this->cargar();
         if ($this->isPostBack() && $this->mode !== "DSP") {
@@ -161,7 +162,7 @@ class CartForm extends PrivateController
             "nombre" => H::e($c["nombre"]),
             "numero" => H::e($c["numero_cabana"]),
             "descripcion" => H::e($c["descripcion"]),
-            "imagen" => H::imagen($c["nombre"]),
+            "imagen" => !empty($c["imagen_cabana"]) ? H::e($c["imagen_cabana"]) : (!empty($c["imagen"]) ? H::e($c["imagen"]) : H::imagen($c["nombre"])),
             "capacidad" => H::plural(intval($c["capacidad_total"]), "huésped", "huéspedes"),
             "maxAdultos" => intval($c["capacidad_adultos"]),
             "maxNinos" => intval($c["capacidad_ninos"]),

@@ -11,7 +11,7 @@ use Dao\Table;
  */
 class CarritoCabanas extends Table
 {
-    private const SELECT_ITEM = "SELECT i.*, c.numero_cabana, c.nombre, c.descripcion,
+    private const SELECT_ITEM = "SELECT i.*, c.numero_cabana, c.nombre, c.descripcion, c.imagen AS imagen_cabana,
             c.capacidad_adultos, c.capacidad_ninos, c.capacidad_total,
             c.precio_adulto AS precio_adulto_actual, c.precio_nino AS precio_nino_actual,
             c.estado AS estado_cabana
@@ -163,8 +163,9 @@ class CarritoCabanas extends Table
      * @return array Reservas creadas (id_reserva, nombre, fechas, total)
      * @throws \DomainException Con un mensaje para mostrar al usuario
      */
-    public static function confirmar(int $usercod, string $correo, string $nombreCliente): array
+    public static function confirmar(int $usercod, string $estadoReserva = "PENDIENTE"): array
     {
+        $estadoValido = in_array($estadoReserva, ["PENDIENTE", "CONFIRMADA"], true) ? $estadoReserva : "PENDIENTE";
         $conn = \Dao\Dao::getConn();
         $conn->beginTransaction();
         try {
@@ -181,22 +182,6 @@ class CarritoCabanas extends Table
             ) : [];
             if (count($items) === 0) {
                 throw new \DomainException("Tu carrito está vacío.");
-            }
-
-            $cliente = self::obtenerUnRegistro(
-                "SELECT id_cliente FROM clientes WHERE correo = :correo;",
-                ["correo" => $correo],
-                $conn
-            );
-            if ($cliente) {
-                $idCliente = intval($cliente["id_cliente"]);
-            } else {
-                self::executeNonQuery(
-                    "INSERT INTO clientes (nombre, correo) VALUES (:nombre, :correo);",
-                    ["nombre" => $nombreCliente, "correo" => $correo],
-                    $conn
-                );
-                $idCliente = intval($conn->lastInsertId());
             }
 
             $hoy = new \DateTimeImmutable("today");
@@ -229,12 +214,12 @@ class CarritoCabanas extends Table
                 $total = \Utilities\Cart\CartHelper::subtotal($noches, $adultos, $ninos, $pa, $pn);
 
                 self::executeNonQuery(
-                    "INSERT INTO reservas (id_cliente, id_cabana, adultos, ninos, fecha_entrada, fecha_salida,
+                    "INSERT INTO reservas (usercod, id_cabana, adultos, ninos, fecha_entrada, fecha_salida,
                         precio_adulto_reserva, precio_nino_reserva, total, estado)
-                     VALUES (:id_cliente, :id_cabana, :adultos, :ninos, :fecha_entrada, :fecha_salida,
-                        :precio_adulto, :precio_nino, :total, 'PENDIENTE');",
+                     VALUES (:usercod, :id_cabana, :adultos, :ninos, :fecha_entrada, :fecha_salida,
+                        :precio_adulto, :precio_nino, :total, :estado);",
                     [
-                        "id_cliente" => $idCliente,
+                        "usercod" => $usercod,
                         "id_cabana" => intval($item["id_cabana"]),
                         "adultos" => $adultos,
                         "ninos" => $ninos,
@@ -243,6 +228,7 @@ class CarritoCabanas extends Table
                         "precio_adulto" => $pa,
                         "precio_nino" => $pn,
                         "total" => $total,
+                        "estado" => $estadoValido,
                     ],
                     $conn
                 );

@@ -45,10 +45,7 @@
 <div><dt>Reservas</dt><dd>{{cantidad}}</dd></div>
 <div class="carrito-resumen-total"><dt>Total</dt><dd>{{total}}</dd></div>
 </dl>
-<form method="post" action="index.php?page=Cart-CartConfirm">
-<input type="hidden" name="token" value="{{token}}" />
-<button class="ec-btn ec-btn-primary carrito-ancho" type="submit">Confirmar reservas</button>
-</form>
+<a class="ec-btn ec-btn-primary carrito-ancho" href="index.php?page=Checkout_Checkout">Pagar con PayPal</a>
 <a class="ec-btn carrito-btn-linea carrito-ancho" href="index.php?page=Cart-Catalog">Agregar otra cabaña</a>
 <form method="post" action="index.php?page=Cart-CartList" data-confirm="¿Quieres quitar todas las reservas del carrito?">
 <input type="hidden" name="token" value="{{token}}" />
