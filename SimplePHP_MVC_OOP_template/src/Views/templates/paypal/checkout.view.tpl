@@ -31,10 +31,10 @@
         <tbody>
           {{foreach items}}
           <tr>
-            <td>{{sku}}</td>
+            <td>{{skuHtml}}</td>
             <td>
-              <strong>{{name}}</strong>
-              <span class="checkout-item-desc">{{description}}</span>
+              <strong>{{nameHtml}}</strong>
+              <span class="checkout-item-desc">{{descriptionHtml}}</span>
             </td>
             <td class="text-right">{{~currencyHnl}} {{unitPriceHnlFormatted}}</td>
             <td class="text-right">{{~currencyHnl}} {{unitTaxHnlFormatted}}</td>
@@ -75,6 +75,8 @@
     </div>
 
     <form action="index.php?page=Checkout_Checkout" method="post" class="checkout-actions">
+      <input type="hidden" name="token" value="{{token}}" />
+      <a href="index.php?page=Cart-CartList" class="btn-secondary-link">Volver al Carrito</a>
       <button type="submit" class="btn-paypal">
         <i class="fab fa-paypal"></i>
         <span>Pagar $ {{totalUsd}} {{currencyUsd}} con PayPal</span>
@@ -85,6 +87,9 @@
     {{ifnot hasItems}}
     <div class="checkout-alert checkout-alert--info">
       No hay reservaciones pendientes en tu carretilla para procesar el pago.
+    </div>
+    <div class="checkout-actions">
+      <a href="index.php?page=Cart-Catalog" class="btn-secondary-link">Explorar Cabañas</a>
     </div>
     {{endifnot hasItems}}
   </div>

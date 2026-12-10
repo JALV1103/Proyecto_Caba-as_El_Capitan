@@ -2,13 +2,16 @@
 
 namespace Controllers\Checkout;
 
-use Controllers\PublicController;
+use Controllers\PrivateController;
+use Dao\Cart\CarritoCabanas;
+use Utilities\Cart\CartHelper;
 use Utilities\Context;
 use Utilities\PayPal\PayPalOrder;
 use Utilities\PayPal\PayPalRestApi;
+use Utilities\Security;
 use Utilities\Site;
 
-class Checkout extends PublicController
+class Checkout extends PrivateController
 {
     private const DEFAULT_EXCHANGE_RATE = 27.06;
 
@@ -16,12 +19,21 @@ class Checkout extends PublicController
     {
         Site::addLink("public/css/checkout.css");
 
+        $usercod = intval(Security::getUserId());
         $exchangeRate = $this->getExchangeRate();
-        $items = $this->getCheckoutItems($exchangeRate);
+        $rawCartRows = CarritoCabanas::getItemsByUser($usercod);
+        $items = $this->formatCheckoutItems($rawCartRows, $exchangeRate);
         $totals = $this->calculateTotals($items);
 
+        $displayItems = array_map(function (array $item): array {
+            $item["skuHtml"] = htmlspecialchars($item["sku"], ENT_QUOTES, "UTF-8");
+            $item["nameHtml"] = htmlspecialchars($item["name"], ENT_QUOTES, "UTF-8");
+            $item["descriptionHtml"] = htmlspecialchars($item["description"], ENT_QUOTES, "UTF-8");
+            return $item;
+        }, $items);
+
         $viewData = array(
-            "items" => $items,
+            "items" => $displayItems,
             "hasItems" => count($items) > 0,
             "exchangeRate" => number_format($exchangeRate, 2, ".", ","),
             "subtotalHnl" => number_format($totals["subtotalHnl"], 2, ".", ","),
@@ -33,13 +45,29 @@ class Checkout extends PublicController
             "currencyHnl" => "L.",
             "currencyUsd" => "USD",
             "hasError" => false,
-            "errorMsg" => ""
+            "errorMsg" => "",
+            "token" => ""
         );
 
         if ($this->isPostBack()) {
             try {
+                $sessionToken = $_SESSION["CHECKOUT_CSRF_TOKEN"] ?? "";
+                $postToken = $_POST["token"] ?? "";
+                if ($sessionToken === "" || !is_string($postToken) || !hash_equals($sessionToken, $postToken)) {
+                    throw new \RuntimeException("La sesión del formulario expiró, recarga la página e intenta de nuevo.");
+                }
+
                 if (count($items) === 0) {
-                    throw new \RuntimeException("No hay reservaciones en el carrito para procesar el pago.");
+                    throw new \RuntimeException("No hay reservaciones en tu carrito para procesar el pago.");
+                }
+
+                foreach ($items as $item) {
+                    if (!$item["disponible"]) {
+                        throw new \RuntimeException("La cabaña " . $item["name"] . " no está disponible. Regresa al carrito para quitarla.");
+                    }
+                    if (CarritoCabanas::hayConflictoReserva($item["productId"], $item["fechaEntrada"], $item["fechaSalida"])) {
+                        throw new \RuntimeException("La cabaña " . $item["name"] . " ya fue reservada en esas fechas. Regresa al carrito para cambiarlas.");
+                    }
                 }
 
                 $clientId = trim(Context::getContextByKey("PAYPAL_CLIENT_ID"));
@@ -83,6 +111,7 @@ class Checkout extends PublicController
                 $_SESSION["orderid"] = $response->id;
                 $_SESSION["checkout_reference"] = $referenceId;
                 $_SESSION["checkout_items"] = $items;
+                $_SESSION["checkout_cart_signature"] = self::computeCartSignature($rawCartRows);
                 $_SESSION["checkout_totals"] = array(
                     "subtotal" => $totals["subtotalUsd"],
                     "tax" => $totals["taxUsd"],
@@ -107,11 +136,31 @@ class Checkout extends PublicController
             } catch (\Throwable $ex) {
                 Site::logError($ex, 500);
                 $viewData["hasError"] = true;
-                $viewData["errorMsg"] = $ex->getMessage();
+                $viewData["errorMsg"] = htmlspecialchars($ex->getMessage(), ENT_QUOTES, "UTF-8");
             }
         }
 
+        $_SESSION["CHECKOUT_CSRF_TOKEN"] = bin2hex(random_bytes(32));
+        $viewData["token"] = $_SESSION["CHECKOUT_CSRF_TOKEN"];
+
         \Views\Renderer::render("paypal/checkout", $viewData);
+    }
+
+    public static function computeCartSignature(array $cartRows): string
+    {
+        $normalized = array();
+        foreach ($cartRows as $row) {
+            $normalized[] = array(
+                "id_item" => intval($row["id_item"] ?? 0),
+                "id_cabana" => intval($row["id_cabana"] ?? 0),
+                "fecha_entrada" => (string) ($row["fecha_entrada"] ?? ""),
+                "fecha_salida" => (string) ($row["fecha_salida"] ?? ""),
+                "adultos" => intval($row["adultos"] ?? 0),
+                "ninos" => intval($row["ninos"] ?? 0),
+                "subtotal" => number_format((float) ($row["subtotal"] ?? 0), 2, ".", "")
+            );
+        }
+        return hash("sha256", json_encode($normalized));
     }
 
     private function getExchangeRate(): float
@@ -120,44 +169,44 @@ class Checkout extends PublicController
         return ($rawRate > 0) ? $rawRate : self::DEFAULT_EXCHANGE_RATE;
     }
 
-    private function getCheckoutItems(float $exchangeRate): array
+    private function formatCheckoutItems(array $cartRows, float $exchangeRate): array
     {
-        $mockItems = array(
-            array(
-                "sku" => "CAB-001",
-                "name" => "Cabaña Catalejo",
-                "description" => "Reserva por noche (2 personas)",
-                "unitPriceHnl" => 2550.00,
-                "unitTaxHnl" => 382.50,
-                "quantity" => 2
-            ),
-            array(
-                "sku" => "SRV-002",
-                "name" => "Desayuno Campestre",
-                "description" => "Paquete de desayuno tradicional por día",
-                "unitPriceHnl" => 382.50,
-                "unitTaxHnl" => 57.38,
-                "quantity" => 2
-            )
-        );
-
         $formatted = array();
-        foreach ($mockItems as $item) {
-            $qty = max(1, (int) $item["quantity"]);
-            $unitPriceHnl = (float) $item["unitPriceHnl"];
-            $unitTaxHnl = (float) $item["unitTaxHnl"];
+
+        foreach ($cartRows as $row) {
+            $noches = max(1, intval($row["noches"]));
+            $adultos = intval($row["adultos"]);
+            $ninos = intval($row["ninos"]);
+            $subtotalHnl = (float) $row["subtotal"];
+
+            $unitPriceHnl = round($subtotalHnl / $noches, 2);
+            $unitTaxHnl = 0.00;
 
             $unitPriceUsd = round($unitPriceHnl / $exchangeRate, 2);
-            $unitTaxUsd = round($unitTaxHnl / $exchangeRate, 2);
+            $unitTaxUsd = 0.00;
 
-            $lineTotalHnl = round(($unitPriceHnl + $unitTaxHnl) * $qty, 2);
-            $lineTotalUsd = round(($unitPriceUsd + $unitTaxUsd) * $qty, 2);
+            $lineTotalHnl = round($unitPriceHnl * $noches, 2);
+            $lineTotalUsd = round($unitPriceUsd * $noches, 2);
+
+            $numero = $row["numero_cabana"] ?: $row["id_cabana"];
+            $huespedes = CartHelper::plural($adultos, "adulto", "adultos");
+            if ($ninos > 0) {
+                $huespedes .= ", " . CartHelper::plural($ninos, "niño", "niños");
+            }
+            $desc = CartHelper::fechaCorta($row["fecha_entrada"])
+                . " al "
+                . CartHelper::fechaCorta($row["fecha_salida"])
+                . " · " . $huespedes;
 
             $formatted[] = array(
-                "sku" => $item["sku"],
-                "name" => $item["name"],
-                "description" => $item["description"],
-                "quantity" => $qty,
+                "productId" => intval($row["id_cabana"]),
+                "sku" => "CAB-" . $numero,
+                "name" => (string) $row["nombre"],
+                "description" => $desc,
+                "fechaEntrada" => $row["fecha_entrada"],
+                "fechaSalida" => $row["fecha_salida"],
+                "disponible" => ($row["estado_cabana"] ?? "") === "DISPONIBLE",
+                "quantity" => $noches,
                 "unitPriceHnl" => $unitPriceHnl,
                 "unitTaxHnl" => $unitTaxHnl,
                 "unitPrice" => $unitPriceUsd,

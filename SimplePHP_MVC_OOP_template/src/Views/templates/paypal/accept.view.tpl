@@ -63,12 +63,15 @@
     {{endif hasError}}
 
     <div class="checkout-actions">
-      <a href="index.php?page=Checkout_Checkout" class="btn-secondary-link">Volver al Checkout</a>
+      <a href="index.php?page=Cart-MisReservas" class="btn-secondary-link">Ver Mis Reservas</a>
+      <a href="index.php?page=Checkout_TransactionList" class="btn-secondary-link">Ver Mis Pagos</a>
     </div>
 
+    {{if DEVELOPMENT}}
     <details class="checkout-details">
       <summary>Detalle técnico de la respuesta (JSON)</summary>
       <pre>{{orderjson}}</pre>
     </details>
+    {{endif DEVELOPMENT}}
   </div>
 </section>
