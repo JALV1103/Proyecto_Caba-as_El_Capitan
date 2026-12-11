@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com">
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{BASE_DIR}}/public/css/appstyle.css" />
-  <link rel="stylesheet" href="{{BASE_DIR}}/public/css/elcapitan.css" />
+  <link rel="stylesheet" href="{{BASE_DIR}}/public/css/elcapitan.css?v=2" />
   <script src="https://kit.fontawesome.com/{{FONT_AWESOME_KIT}}.js" crossorigin="anonymous"></script>
   {{foreach SiteLinks}}
     <link rel="stylesheet" href="{{~BASE_DIR}}/{{this}}" />
@@ -76,6 +76,7 @@
       </div>
     </div>
   </footer>
+  <script src="{{BASE_DIR}}/public/js/password-toggle.js?v=2" data-icon="{{BASE_DIR}}/public/imgs/ojito.png" defer></script>
   {{foreach EndScripts}}
     <script src="{{~BASE_DIR}}/{{this}}"></script>
   {{endfor EndScripts}}
